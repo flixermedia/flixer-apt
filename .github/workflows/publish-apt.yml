@@ -10,11 +10,11 @@ on:
     workflow_dispatch:
         inputs:
             source_repo:
-                description: "Source repository (e.g. flixermedia/flixer)"
-                required: true
+                description: "Optional extra source repository (e.g. flixermedia/flixer)"
+                required: false
             tag:
-                description: "Release tag (e.g. v1.13.21)"
-                required: true
+                description: "Optional extra release tag (e.g. v1.13.21)"
+                required: false
 
 permissions:
     contents: write
@@ -44,14 +44,23 @@ jobs:
               run: |
                   printf '%s\n' "$GPG_KEY" | gpg --batch --import
 
-            - name: Download .deb assets from release
+            # Concurrent dispatches can be dropped (GitHub keeps one pending run per concurrency group),
+            # so every run syncs the latest .deb assets from all repos, plus the exact tag that triggered it.
+            - name: Download .deb assets from releases
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   SRC_REPO: ${{ github.event.client_payload.repo || inputs.source_repo }}
                   SRC_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
               run: |
                   mkdir -p incoming
-                  gh release download "$SRC_TAG" --repo "$SRC_REPO" --pattern '*.deb' --dir incoming
+                  for repo in flixer flixer-web flixer-streamer flixer-indexer flixer-logger flixer-updater flixer-ai; do
+                    gh release download --repo "flixermedia/$repo" --pattern '*.deb' --dir incoming --skip-existing \
+                      || echo "No .deb assets in latest flixermedia/$repo release"
+                  done
+                  if [ -n "$SRC_REPO" ] && [ -n "$SRC_TAG" ]; then
+                    gh release download "$SRC_TAG" --repo "$SRC_REPO" --pattern '*.deb' --dir incoming --skip-existing
+                  fi
+                  ls -1 incoming
 
             - name: Update pool and regenerate APT metadata
               env:
