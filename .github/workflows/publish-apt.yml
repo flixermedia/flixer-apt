@@ -36,7 +36,7 @@ jobs:
             - name: Install apt tooling
               run: |
                   sudo apt-get update -qq
-                  sudo apt-get install -y dpkg-dev gnupg
+                  sudo apt-get install -y dpkg-dev apt-utils gnupg
 
             - name: Import GPG signing key
               env:
@@ -87,6 +87,7 @@ jobs:
                   git config user.email "bot@flixer.dev"
                   git add repo/pool
                   git diff --cached --quiet || git commit -m "Publish deb packages"
+                  git pull --rebase origin main || true
                   git push
 
             - uses: actions/configure-pages@v5
