@@ -89,7 +89,7 @@ jobs:
                     gpg --export > flixer-archive-keyring.gpg
                   )
                   echo "apt.flixer.dev" > repo/CNAME
-                  cp index.html repo/index.html
+                  cp index.html favicon.svg favicon-48.png apple-touch-icon.png repo/
 
             - name: Commit updated pool to repo
               run: |
