@@ -4,53 +4,849 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Flixer APT Repository</title>
+  <meta name="description" content="Signed Debian and Ubuntu packages (amd64 &amp; arm64) for baremetal Flixer installations and Proxmox VE LXC." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <style>
-    :root { color-scheme: dark; --bg: #0b0e14; --card: #131822; --border: #232b3a; --text: #e6edf3; --muted: #8b949e; --accent: #60a5fa; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-    main { max-width: 760px; margin: 3rem auto; padding: 0 1.25rem; }
-    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
-    p.sub { margin: 0 0 2rem; color: var(--muted); }
-    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
-    h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
-    pre { margin: 0; padding: 0.9rem 1rem; background: #090c10; border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; font-size: 0.875rem; }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .links { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.9rem; }
+    :root {
+      color-scheme: dark;
+      --background: #0b111a;
+      --surface: #141d2a;
+      --surface-raised: #1a2636;
+      --border: #29384a;
+      --line: rgb(255 255 255 / 8%);
+      --line-strong: rgb(255 255 255 / 16%);
+      --primary: #7653cf;
+      --secondary: #546bda;
+      --accent: #b39cff;
+      --cyan: #5dc5d5;
+      --text: #f0f3f8;
+      --muted: #a0acbc;
+      --font-display: 'Segoe UI', system-ui, sans-serif;
+      --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+      --wrap: 1200px;
+      --gutter: 24px;
+      --radius: 12px;
+      font-family: var(--font-display);
+      color: var(--text);
+      background: var(--background);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      min-width: 320px;
+      scroll-padding-top: 5.5rem;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-width: 320px;
+      background: var(--background);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 74% 14%, rgb(91 65 163 / 12%), transparent 31rem),
+        radial-gradient(ellipse at 7% 66%, rgb(33 88 125 / 8%), transparent 28rem);
+      content: "";
+      pointer-events: none;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    ::selection { color: white; background: #7645d7; }
+    h1, h2, h3, p { margin-top: 0; }
+
+    .app-shell { display: flex; min-height: 100vh; flex-direction: column; }
+    .app-shell main { flex: 1; }
+    .wrap {
+      width: min(var(--wrap), calc(100% - var(--gutter) * 2));
+      margin-inline: auto;
+    }
+    .mono { font-family: var(--font-mono); }
+
+    /* Header */
+    .bar {
+      position: sticky;
+      z-index: 20;
+      top: 0;
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--background) 82%, transparent);
+      backdrop-filter: blur(14px);
+    }
+    .bar-inner {
+      display: flex;
+      height: 64px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img { border-radius: var(--radius); }
+    .brand-name {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+    }
+    .brand-tag {
+      padding: 2px 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .nav {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .menu-toggle {
+      display: none;
+      width: 38px;
+      height: 38px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .menu-toggle span {
+      display: block;
+      width: 16px;
+      height: 1.5px;
+      background: var(--text);
+    }
+
+    /* Buttons & Typography */
+    .btn {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding-inline: 20px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #8654e8; }
+    .btn-ghost { border-color: var(--line-strong); color: var(--text); }
+    .btn-ghost:hover {
+      border-color: rgb(255 255 255 / 34%);
+      background: rgb(255 255 255 / 4%);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding-inline: 14px;
+      font-size: 13px;
+    }
+    .arrow {
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+    a:hover > .arrow,
+    .btn:hover > .arrow { transform: translateX(3px); }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .kicker::before {
+      width: 18px;
+      height: 1px;
+      background: currentcolor;
+      content: '';
+    }
+    .display {
+      margin: 0;
+      font-size: clamp(32px, 4.5vw, 52px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 1.05;
+      text-wrap: balance;
+    }
+    .lede {
+      max-width: 58ch;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.65;
+      text-wrap: pretty;
+    }
+    .band {
+      padding-block: clamp(64px, 8vw, 112px);
+      border-top: 1px solid var(--line);
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding-top: clamp(56px, 8vw, 96px);
+      background:
+        radial-gradient(60% 50% at 80% 0%, rgb(118 69 215 / 16%), transparent 70%),
+        radial-gradient(40% 40% at 0% 30%, rgb(75 217 232 / 6%), transparent 70%);
+    }
+    .hero-copy { max-width: 920px; }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(40px, 6.5vw, 78px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 1.02;
+    }
+    .hero h1 span {
+      display: block;
+      background: linear-gradient(110deg, #b39cff, #5dc5d5 75%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 32px;
+    }
+    .note {
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin: clamp(44px, 6vw, 72px) 0 0;
+      border: 1px solid var(--line-strong);
+      border-bottom: 0;
+      border-radius: var(--radius) var(--radius) 0 0;
+      background: rgb(20 29 42 / 65%);
+      overflow: hidden;
+    }
+    .facts div {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 22px 24px;
+      border-left: 1px solid var(--line);
+    }
+    .facts div:first-child { border-left: 0; }
+    .facts dt {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+    }
+    .facts dd {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    /* Install / Terminal */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: clamp(32px, 6vw, 72px);
+      align-items: start;
+    }
+    .steps {
+      display: grid;
+      gap: 0;
+      margin: 36px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .steps li {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 8px;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+    .steps .mono {
+      color: var(--accent);
+      font-size: 13px;
+      padding-top: 2px;
+    }
+    .steps strong { font-size: 16px; }
+    .steps p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .term {
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: #07070e;
+    }
+    .term--sticky {
+      position: sticky;
+      top: 92px;
+    }
+    .term-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 0 0;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .term-title {
+      padding: 13px 18px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .tabs { display: flex; }
+    .tabs button {
+      padding: 14px 18px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tabs button.on {
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .copy {
+      padding: 6px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: none;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .term pre {
+      margin: 0;
+      padding: 22px 24px;
+      overflow-x: auto;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #e6edf3;
+    }
+    .prompt {
+      color: var(--cyan);
+      user-select: none;
+    }
+    .hint {
+      margin: 0;
+      padding: 0 24px 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .term-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      border-top: 1px solid var(--line);
+      background: rgb(20 29 42 / 45%);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .term-foot a {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .term-foot a:hover { color: #fff; }
+
+    /* Repository Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 40px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 22px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+    .card:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      background: var(--surface-raised);
+      transform: translateY(-2px);
+    }
+    .card-kicker {
+      color: var(--cyan);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .card h3 {
+      margin: 6px 0 8px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .foot {
+      border-top: 1px solid var(--line);
+      background: color-mix(in srgb, var(--surface) 55%, var(--background));
+    }
+    .foot-grid {
+      display: grid;
+      grid-template-columns: 1.6fr repeat(3, 1fr);
+      gap: 40px;
+      padding-block: 64px 48px;
+    }
+    .foot .brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+    }
+    .foot-brand p {
+      max-width: 32ch;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .foot h3 {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .foot nav {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .foot nav a {
+      color: #d4d1e0;
+      font-size: 14px;
+    }
+    .foot nav a:hover { color: var(--accent); }
+    .foot-base {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding-block: 22px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+      .term--sticky { position: static; }
+      .facts { grid-template-columns: 1fr 1fr; }
+      .facts div:nth-child(3) { border-left: 0; }
+      .facts div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+      .cards { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 800px) {
+      .menu-toggle { display: inline-flex; }
+      .nav {
+        position: fixed;
+        inset: 64px 0 0;
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        padding: 24px;
+        background: var(--background);
+        border-top: 1px solid var(--line);
+      }
+      .nav.open { display: flex; }
+      .nav-links {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        font-size: 16px;
+      }
+      .foot-grid { grid-template-columns: 1fr 1fr; }
+      .foot-brand { grid-column: 1 / -1; }
+      .foot-base { flex-direction: column; }
+    }
+    @media (max-width: 520px) {
+      .facts, .cards { grid-template-columns: 1fr; }
+      .facts div { border-left: 0; border-top: 1px solid var(--line); }
+      .facts div:first-child { border-top: 0; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Flixer APT Repository</h1>
-    <p class="sub">Signed Debian/Ubuntu packages (<code>amd64</code> &amp; <code>arm64</code>) for baremetal and Proxmox VE LXC.</p>
+  <div class="app-shell">
+    <header class="bar">
+      <div class="wrap bar-inner">
+        <a class="brand" href="/" aria-label="Flixer APT Repository">
+          <img src="/favicon.svg" alt="" width="28" height="28" />
+          <span class="brand-name">flixer</span>
+          <span class="brand-tag">apt</span>
+        </a>
 
-    <section>
-      <h2>Baremetal Quick Install (Debian 12/13 &amp; Ubuntu 22.04/24.04)</h2>
-      <pre><code>curl -fsSL https://raw.githubusercontent.com/flixermedia/flixer/main/deploy/baremetal/install.sh | sudo bash</code></pre>
-    </section>
+        <button
+          class="menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+          aria-label="Toggle navigation"
+          id="menu-toggle"
+        >
+          <span></span><span></span>
+        </button>
 
-    <section>
-      <h2>Proxmox VE / Incus LXC</h2>
-      <pre><code>bash -c "$(curl -fsSL https://raw.githubusercontent.com/flixermedia/flixer/main/deploy/proxmox/ct/flixer.sh)"</code></pre>
-    </section>
+        <nav id="primary-nav" class="nav" aria-label="Primary navigation">
+          <div class="nav-links">
+            <a href="#install">Quick Install</a>
+            <a href="#manual">Manual Setup</a>
+            <a href="#repository">Repository</a>
+            <a href="https://docs.flixer.dev" rel="noopener">Docs</a>
+            <a href="https://github.com/flixermedia" rel="noopener">GitHub</a>
+          </div>
+          <div class="nav-actions">
+            <a class="btn btn-primary btn-sm" href="https://flixer.dev" rel="noopener">
+              flixer.dev <span class="arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+    </header>
 
-    <section>
-      <h2>Manual APT Setup</h2>
-      <pre><code>curl -fsSL https://apt.flixer.dev/flixer-archive-keyring.gpg | sudo tee /usr/share/keyrings/flixer-archive-keyring.gpg >/dev/null
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <div class="hero-copy">
+            <p class="kicker">Debian &amp; Ubuntu APT Repository</p>
+            <h1>
+              Flixer packages,
+              <span>signed &amp; ready.</span>
+            </h1>
+            <p class="lede">
+              Signed Debian/Ubuntu packages (<code class="mono">amd64</code> &amp; <code class="mono">arm64</code>)
+              for baremetal <code class="mono">systemd</code> servers and Proxmox VE LXC containers.
+            </p>
+            <div class="actions">
+              <a class="btn btn-primary" href="#install">
+                Quick Install <span class="arrow" aria-hidden="true">→</span>
+              </a>
+              <a class="btn btn-ghost" href="#manual">Manual APT Setup</a>
+            </div>
+            <p class="note">Supports Debian 12/13 and Ubuntu 22.04/24.04.</p>
+          </div>
+
+          <dl class="facts">
+            <div>
+              <dt>amd64 / arm64</dt>
+              <dd>Native multi-arch packages</dd>
+            </div>
+            <div>
+              <dt>Debian &amp; Ubuntu</dt>
+              <dd>Debian 12/13, Ubuntu 22.04/24.04</dd>
+            </div>
+            <div>
+              <dt>GPG Signed</dt>
+              <dd>Verified keyring &amp; InRelease</dd>
+            </div>
+            <div>
+              <dt>systemd</dt>
+              <dd>Baremetal &amp; Proxmox LXC ready</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="install" class="band">
+        <div class="wrap grid">
+          <div>
+            <p class="kicker">Quick Install</p>
+            <h2 class="display">One command to install.</h2>
+            <p class="lede">
+              Run the baremetal installer on Debian or Ubuntu, or spin up a dedicated Debian LXC container on Proxmox VE.
+            </p>
+
+            <ol class="steps">
+              <li>
+                <span class="mono">01</span>
+                <div>
+                  <strong>Baremetal Debian / Ubuntu</strong>
+                  <p>Configures the Flixer APT keyring, adds the repository, and installs native <code class="mono">systemd</code> services.</p>
+                </div>
+              </li>
+              <li>
+                <span class="mono">02</span>
+                <div>
+                  <strong>Proxmox VE / Incus LXC</strong>
+                  <p>Creates a Debian 13 LXC container pre-configured with Flixer packages and hardware-ready defaults.</p>
+                </div>
+              </li>
+              <li>
+                <span class="mono">03</span>
+                <div>
+                  <strong>Upgrade anytime with APT</strong>
+                  <p>Pass <code class="mono">--update</code> to the installer or run <code class="mono">sudo apt-get update &amp;&amp; sudo apt-get upgrade</code>.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="term term--sticky">
+            <div class="term-bar">
+              <div class="tabs" role="tablist" aria-label="Install method">
+                <button role="tab" type="button" aria-selected="true" class="on" data-tab="baremetal">Baremetal</button>
+                <button role="tab" type="button" aria-selected="false" data-tab="proxmox">Proxmox LXC</button>
+              </div>
+              <button class="copy mono" type="button" id="copy-quick" data-copy-target="quick-code">Copy</button>
+            </div>
+            <pre class="mono"><code id="quick-code"><span class="prompt">$</span> curl -fsSL https://raw.githubusercontent.com/flixermedia/flixer/main/deploy/baremetal/install.sh | sudo bash</code></pre>
+            <p class="hint" id="quick-hint">Debian 12/13 or Ubuntu 22.04/24.04 (amd64 / arm64). Pass --no-ai to skip flixer-ai.</p>
+            <div class="term-foot">
+              <a href="https://docs.flixer.dev" rel="noopener">Installation docs <span class="arrow">→</span></a>
+              <span>Prefer containers? See <a href="https://get.flixer.dev" rel="noopener">get.flixer.dev</a></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="manual" class="band">
+        <div class="wrap grid">
+          <div>
+            <p class="kicker">Manual Setup</p>
+            <h2 class="display">Configure APT directly.</h2>
+            <p class="lede">
+              Add the Flixer archive keyring and <code class="mono">stable main</code> source list manually to inspect or manage packages with <code class="mono">apt-get</code>.
+            </p>
+          </div>
+
+          <div class="term">
+            <div class="term-bar">
+              <span class="term-title mono">/etc/apt/sources.list.d/flixer.list</span>
+              <button class="copy mono" type="button" data-copy-target="manual-code">Copy</button>
+            </div>
+            <pre class="mono"><code id="manual-code">curl -fsSL https://apt.flixer.dev/flixer-archive-keyring.gpg | sudo tee /usr/share/keyrings/flixer-archive-keyring.gpg >/dev/null
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/flixer-archive-keyring.gpg] https://apt.flixer.dev stable main" | sudo tee /etc/apt/sources.list.d/flixer.list
 sudo apt-get update
 sudo apt-get install flixer</code></pre>
-    </section>
+          </div>
+        </div>
+      </section>
 
-    <div class="links">
-      <a href="/flixer-archive-keyring.gpg">GPG Keyring</a>
-      <a href="/dists/stable/InRelease">InRelease</a>
-      <a href="/dists/stable/main/binary-amd64/Packages">amd64 Packages</a>
-      <a href="/dists/stable/main/binary-arm64/Packages">arm64 Packages</a>
-      <a href="https://github.com/flixermedia/flixer">GitHub</a>
-    </div>
-  </main>
+      <section id="repository" class="band">
+        <div class="wrap">
+          <p class="kicker">Repository</p>
+          <h2 class="display">Package indices &amp; keys.</h2>
+          <p class="lede">Direct links to the signed keyring, release metadata, and per-architecture package lists.</p>
+
+          <div class="cards">
+            <a class="card" href="/flixer-archive-keyring.gpg">
+              <div>
+                <span class="card-kicker mono">OpenPGP</span>
+                <h3>GPG Keyring</h3>
+                <p>Public archive signing key used by APT to verify repository metadata and packages.</p>
+              </div>
+              <span class="card-link">flixer-archive-keyring.gpg <span class="arrow" aria-hidden="true">→</span></span>
+            </a>
+
+            <a class="card" href="/dists/stable/InRelease">
+              <div>
+                <span class="card-kicker mono">Metadata</span>
+                <h3>InRelease</h3>
+                <p>Inline-signed release index listing checksums for all supported architectures.</p>
+              </div>
+              <span class="card-link">dists/stable/InRelease <span class="arrow" aria-hidden="true">→</span></span>
+            </a>
+
+            <a class="card" href="/dists/stable/main/binary-amd64/Packages">
+              <div>
+                <span class="card-kicker mono">x86_64</span>
+                <h3>amd64 Packages</h3>
+                <p>Package index for 64-bit x86 Debian and Ubuntu servers.</p>
+              </div>
+              <span class="card-link">binary-amd64/Packages <span class="arrow" aria-hidden="true">→</span></span>
+            </a>
+
+            <a class="card" href="/dists/stable/main/binary-arm64/Packages">
+              <div>
+                <span class="card-kicker mono">ARM64</span>
+                <h3>arm64 Packages</h3>
+                <p>Package index for 64-bit ARM servers, SBCs, and ARM cloud instances.</p>
+              </div>
+              <span class="card-link">binary-arm64/Packages <span class="arrow" aria-hidden="true">→</span></span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-grid">
+        <div class="foot-brand">
+          <span class="brand"><img src="/favicon.svg" alt="" width="26" height="26" /> flixer</span>
+          <p>Your media, your server, your rules. Open-source self-hosted media platform.</p>
+        </div>
+        <nav aria-label="Install">
+          <h3>Install</h3>
+          <a href="#install">Baremetal (Debian / Ubuntu)</a>
+          <a href="#install">Proxmox VE / Incus LXC</a>
+          <a href="#manual">Manual APT Setup</a>
+          <a href="https://get.flixer.dev" rel="noopener">Docker Installer</a>
+        </nav>
+        <nav aria-label="Repository">
+          <h3>Repository</h3>
+          <a href="/flixer-archive-keyring.gpg">GPG Keyring</a>
+          <a href="/dists/stable/InRelease">InRelease</a>
+          <a href="/dists/stable/main/binary-amd64/Packages">amd64 Packages</a>
+          <a href="/dists/stable/main/binary-arm64/Packages">arm64 Packages</a>
+        </nav>
+        <nav aria-label="Resources">
+          <h3>Resources</h3>
+          <a href="https://flixer.dev" rel="noopener">Flixer Cloud</a>
+          <a href="https://docs.flixer.dev" rel="noopener">Documentation</a>
+          <a href="https://github.com/flixermedia/flixer" rel="noopener">Flixer on GitHub</a>
+          <a href="https://github.com/flixermedia/flixer-apt" rel="noopener">APT Repo Source</a>
+        </nav>
+      </div>
+      <div class="wrap foot-base">
+        <span>© <span id="year">2026</span> Flixer Media</span>
+        <span>Signed APT repository for Debian &amp; Ubuntu.</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const quickCommands = {
+      baremetal: {
+        cmd: 'curl -fsSL https://raw.githubusercontent.com/flixermedia/flixer/main/deploy/baremetal/install.sh | sudo bash',
+        hint: 'Debian 12/13 or Ubuntu 22.04/24.04 (amd64 / arm64). Pass --no-ai to skip flixer-ai.',
+      },
+      proxmox: {
+        cmd: 'bash -c "$(curl -fsSL https://raw.githubusercontent.com/flixermedia/flixer/main/deploy/proxmox/ct/flixer.sh)"',
+        hint: 'Run on your Proxmox VE host shell to create a Debian 13 LXC container.',
+      },
+    };
+    let activeTab = 'baremetal';
+
+    const quickCode = document.getElementById('quick-code');
+    const quickHint = document.getElementById('quick-hint');
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach((b) => {
+          const on = b.dataset.tab === activeTab;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        quickCode.innerHTML = '<span class="prompt">$</span> ' + quickCommands[activeTab].cmd;
+        quickHint.textContent = quickCommands[activeTab].hint;
+      });
+    });
+
+    document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.dataset.copyTarget);
+        const text = target.id === 'quick-code' ? quickCommands[activeTab].cmd : target.textContent.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+        } catch {
+          btn.textContent = 'Failed';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+        }
+      });
+    });
+
+    const toggle = document.getElementById('menu-toggle');
+    const nav = document.getElementById('primary-nav');
+    toggle.addEventListener('click', () => {
+      const open = nav.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    nav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        nav.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+    document.getElementById('year').textContent = String(new Date().getFullYear());
+  </script>
 </body>
 </html>
