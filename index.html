@@ -846,6 +846,17 @@ sudo apt-get install flixer</code></pre>
         toggle.setAttribute('aria-expanded', 'false');
       });
     });
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link) return;
+      const id = link.getAttribute('href').slice(1);
+      if (!id) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.pushState(null, '', '#' + id);
+    });
     document.getElementById('year').textContent = String(new Date().getFullYear());
   </script>
 </body>
