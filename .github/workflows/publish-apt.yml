@@ -53,7 +53,7 @@ jobs:
                   SRC_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
               run: |
                   mkdir -p incoming
-                  for repo in flixer flixer-web flixer-streamer flixer-indexer flixer-logger flixer-updater flixer-ai; do
+                  for repo in flixer flixer-web flixer-streamer flixer-indexer flixer-fetcher flixer-logger flixer-updater flixer-ai; do
                     gh release download --repo "flixermedia/$repo" --pattern '*.deb' --dir incoming --skip-existing \
                       || echo "No .deb assets in latest flixermedia/$repo release"
                   done
